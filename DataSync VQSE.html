@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fusion de Données Contraste & BI</title>
+    <!-- Importation de SheetJS via CDN (100% Vanilla) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Importation de Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Importation de Chart DataLabels via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+	<script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-slate-50 flex flex-col h-screen overflow-hidden text-slate-800 font-sans">
+    
+    <!-- Header Navigation -->
+    <nav class="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center shrink-0 shadow-sm relative z-10 w-full">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 bg-slate-900 rounded flex items-center justify-center text-orange-500 font-bold">D</div>
+        <h1 class="text-xl font-black tracking-tight text-slate-900 uppercase">DataSync <span class="text-orange-600">VQSE</span></h1>
+      </div>
+      <div class="flex gap-4">
+        <button id="btnHelp" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-md transition-colors">Aide</button>
+      </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <div class="flex-grow overflow-y-auto w-full">
+      <main class="p-4 md:p-6 flex flex-col gap-6 w-full mx-auto h-full">
+        
+        <!-- Section 1: File Imports Container -->
+        <div id="importContainer" class="flex flex-col gap-6 transition-all duration-500 bg-white p-5 rounded-xl border border-slate-200 shadow-sm mt-0 shadow-sm">
+          <style>
+            #importContainer.is-minimized .import-header,
+            #importContainer.is-minimized .import-title,
+            #importContainer.is-minimized .import-desc {
+                display: none;
+            }
+            #importContainer.is-minimized .import-card {
+                padding: 0.25rem;
+                border: none;
+                box-shadow: none;
+                background: transparent;
+                flex-direction: row;
+                align-items: center;
+                gap: 0.5rem;
+            }
+            #importContainer.is-minimized #importMainHeader {
+                width: auto;
+                margin-right: 1rem;
+            }
+            #importContainer.is-minimized {
+                padding: 0.5rem 1rem;
+                flex-direction: row;
+                align-items: center;
+                gap: 1rem;
+            }
+            #importContainer.is-minimized #importGrid {
+                display: flex;
+                flex-direction: row;
+                flex-wrap: wrap;
+                flex: 1;
+                gap: 0.5rem;
+            }
+            #importContainer.is-minimized input[type="file"] {
+                margin: 0 !important;
+                padding: 0.25rem !important;
+                border: 1px dashed #e2e8f0;
+            }
+            #importContainer.is-minimized #btnProcessContainer {
+                margin: 0;
+            }
+            #importContainer.is-minimized #btnProcess {
+                padding: 0.5rem 1rem;
+                font-size: 0.875rem;
+            }
+            
+            /* Expand button logic */
+            #btnExpandImport { display: none; }
+            #importContainer.is-minimized #btnExpandImport { display: flex; }
+            #importContainer.is-minimized #btnCollapseImport { display: none; }
+            
+            #btnCollapseImport { display: flex; margin-left: auto; }
+            #importContainer.is-minimized #btnCollapseImport { display: none; }
+          </style>
+
+          <div class="flex items-center justify-between" id="importMainHeader">
+            <h2 class="text-lg font-semibold text-slate-800 import-title" style="margin: 0;">Import des données</h2>
+            <button id="btnExpandImport" class="text-orange-600 hover:bg-orange-50 p-1.5 rounded-lg transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" /></svg>
+            </button>
+            <button id="btnCollapseImport" class="text-slate-400 hover:bg-slate-100 p-1.5 rounded-lg transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" /></svg>
+            </button>
+          </div>
+
+          <!-- Section 1: File Imports -->
+          <div id="importGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Fichier Contraste -->
+            <div class="import-card bg-slate-50 p-5 rounded-xl border border-slate-200 flex flex-col gap-3 relative">
+              <div class="import-header flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-slate-400 tracking-wider">Fichier 01</span>
+                <span class="px-2 py-1 bg-slate-100 text-slate-600 text-[10px] font-bold rounded border border-slate-200 uppercase">Obligatoire</span>
+              </div>
+              <h2 class="import-title text-base font-semibold">Contraste</h2>
+              <p class="import-desc text-xs text-slate-500 leading-relaxed mb-2">Base de données principale avec les fiches d'intervention.</p>
+              <input type="file" id="fileContraste" accept=".xlsx, .xls, .csv" 
+                class="mt-auto block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-white file:text-slate-700 file:border file:border-slate-200 hover:file:bg-slate-50 cursor-pointer border-2 border-dashed border-slate-300 p-2 rounded-lg hover:border-orange-400 focus:outline-none transition-all bg-white" />
+            </div>
+
+            <!-- Fichier BI -->
+            <div class="import-card bg-slate-50 p-5 rounded-xl border border-slate-200 flex flex-col gap-3 relative">
+              <div class="import-header flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-slate-400 tracking-wider">Fichier 02</span>
+                <span class="px-2 py-1 bg-slate-100 text-slate-600 text-[10px] font-bold rounded border border-slate-200 uppercase">Obligatoire</span>
+              </div>
+              <h2 class="import-title text-base font-semibold">Business Intelligence (BI)</h2>
+              <p class="import-desc text-xs text-slate-500 leading-relaxed mb-2">Source pour le croisement des 'Types de Malfaçon'.</p>
+              <input type="file" id="fileBI" accept=".xlsx, .xls, .csv" 
+                class="mt-auto block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-white file:text-slate-700 file:border file:border-slate-200 hover:file:bg-slate-50 cursor-pointer border-2 border-dashed border-slate-300 p-2 rounded-lg hover:border-orange-400 focus:outline-none transition-all bg-white" />
+            </div>
+
+            <!-- Drive VQSE -->
+            <div class="import-card bg-slate-50 p-5 rounded-xl border border-slate-200 flex flex-col gap-3 relative">
+              <div class="import-header flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-slate-400 tracking-wider">Fichier 03</span>
+                <span class="px-2 py-1 bg-amber-50 text-amber-700 text-[10px] font-bold rounded border border-amber-200 uppercase">Optionnel</span>
+              </div>
+              <h2 class="import-title text-base font-semibold">Drive VQSE</h2>
+              <p class="import-desc text-xs text-slate-500 leading-relaxed mb-2">Fichier optionnel pour le suivi des audits terrain.</p>
+              <input type="file" id="fileDrive" accept=".xlsx, .xls, .csv" 
+                class="mt-auto block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-white file:text-orange-700 file:border file:border-slate-200 hover:file:bg-slate-50 cursor-pointer border-2 border-dashed border-orange-200 bg-orange-50/10 p-2 rounded-lg hover:border-orange-400 focus:outline-none transition-all" />
+            </div>
+          </div>
+
+          <!-- Action Button -->
+          <div id="btnProcessContainer" class="flex justify-end my-1 shrink-0">
+            <button id="btnProcess" 
+              class="px-5 py-2.5 bg-orange-600 text-white font-medium rounded-md shadow-sm hover:bg-orange-700 transition-colors flex items-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+              </svg>
+              Croiser les données
+            </button>
+          </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsArea" class="hidden flex-col gap-6 opacity-0 transition-opacity duration-500 pb-10">
+          
+          <!-- Dashboard Section -->
+          <div id="dashboardSection" class="flex flex-col gap-6">
+            
+            <!-- Ignored Stats Area -->
+            <div id="ignoredStatsSection" class="hidden bg-slate-100/50 rounded-xl p-4 border border-slate-200">
+               <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                 <div class="flex items-center gap-3 shrink-0">
+                   <div class="w-8 h-8 bg-slate-200 text-slate-600 rounded-lg flex items-center justify-center">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>
+                   </div>
+                   <div class="flex flex-col">
+                     <span class="font-semibold text-slate-800 text-sm">Fiches Ignorées</span>
+                     <span class="text-xs text-slate-500">Par filtres de sous-domaine</span>
+                   </div>
+                 </div>
+                 <div class="h-8 w-px bg-slate-300 hidden sm:block"></div>
+                 <div class="flex flex-col shrink-0">
+                    <span id="kpiIgnoredTotal" class="text-xl font-bold text-slate-800">0</span>
+                 </div>
+                 <div id="ignoredBreakdown" class="flex flex-wrap gap-2 text-sm text-slate-600 sm:ml-4 flex-1">
+                    <!-- JS will populate -->
+                 </div>
+               </div>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+              
+              <!-- Total Dossiers -->
+              <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col relative overflow-hidden group">
+                <div class="absolute -right-4 -top-4 w-24 h-24 bg-blue-50 rounded-full transition-transform group-hover:scale-110"></div>
+                <div class="flex items-center justify-between mb-4 relative z-10">
+                  <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                  </div>
+                </div>
+                <span class="text-slate-500 font-medium text-sm relative z-10">Total Fiches (Contraste)</span>
+                <span id="kpiTotal" class="text-3xl font-bold text-slate-900 mt-1 relative z-10">0</span>
+              </div>
+              
+              <!-- Total Pénalités -->
+              <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col relative overflow-hidden group">
+                <div class="absolute -right-4 -top-4 w-24 h-24 bg-rose-50 rounded-full transition-transform group-hover:scale-110"></div>
+                <div class="flex items-center justify-between mb-4 relative z-10">
+                  <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-xl flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                  </div>
+                </div>
+                <span class="text-slate-500 font-medium text-sm relative z-10">Pénalités (Client & MAJ)</span>
+                <span id="kpiPenalites" class="text-3xl font-bold text-slate-900 mt-1 relative z-10">0 €</span>
+              </div>
+              
+              <!-- Nouvelles Fiches Client -->
+              <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col relative overflow-hidden group">
+                <div class="absolute -right-4 -top-4 w-24 h-24 bg-emerald-50 rounded-full transition-transform group-hover:scale-110"></div>
+                <div class="flex items-center justify-between mb-4 relative z-10">
+                  <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+                  </div>
+                </div>
+                <span class="text-slate-500 font-medium text-sm relative z-10">À Ajouter dans Drive</span>
+                <span id="kpiNew" class="text-3xl font-bold text-slate-900 mt-1 relative z-10">0</span>
+              </div>
+              
+              <!-- MAJ Drive -->
+              <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col relative overflow-hidden group">
+                <div class="absolute -right-4 -top-4 w-24 h-24 bg-purple-50 rounded-full transition-transform group-hover:scale-110"></div>
+                <div class="flex items-center justify-between mb-4 relative z-10">
+                  <div class="w-12 h-12 bg-purple-100 text-purple-600 rounded-xl flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                  </div>
+                </div>
+                <span class="text-slate-500 font-medium text-sm relative z-10">MAJ Drive</span>
+                <span id="kpiMaj" class="text-3xl font-bold text-slate-900 mt-1 relative z-10">0</span>
+              </div>
+              
+              <!-- Désynchronisés -->
+              <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col relative overflow-hidden group">
+                <div class="absolute -right-4 -top-4 w-24 h-24 bg-amber-50 rounded-full transition-transform group-hover:scale-110"></div>
+                <div class="flex items-center justify-between mb-4 relative z-10">
+                  <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-xl flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                  </div>
+                </div>
+                <span class="text-slate-500 font-medium text-sm relative z-10">Désynchronisés (Absents BI)</span>
+                <span id="kpiMissing" class="text-3xl font-bold text-slate-900 mt-1 relative z-10">0</span>
+              </div>
+              
+            </div>
+            
+            <!-- Charts Row 1 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+               <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                  <div class="mb-4">
+                      <h4 class="font-semibold text-slate-800">Types de Malfaçons (Top 5)</h4>
+                      <p class="text-xs text-slate-500">Répartition des défauts</p>
+                  </div>
+                  <div class="relative w-full h-[250px] flex justify-center items-center">
+                     <canvas id="chartTypeMalfacon"></canvas>
+                  </div>
+               </div>
+               
+               <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                  <div class="mb-4">
+                      <h4 class="font-semibold text-slate-800">Répartition Géographique</h4>
+                      <p class="text-xs text-slate-500">Volume de fiches par Code Département</p>
+                  </div>
+                  <div class="relative w-full h-[250px] flex justify-center items-center">
+                     <canvas id="chartDept"></canvas>
+                  </div>
+               </div>
+            </div>
+
+            <!-- Focus Agence Section -->
+            <div class="mt-4 mb-2">
+               <h3 class="font-bold text-lg text-slate-800 border-b border-slate-200 pb-2">Focus : Répartition par Agence</h3>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+               <!-- Pénalités par Agence -->
+               <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                  <div class="mb-4">
+                      <h4 class="font-semibold text-slate-800">Pénalités par Agence</h4>
+                      <p class="text-xs text-slate-500">Montant total (€) - Top 10</p>
+                  </div>
+                  <div class="relative w-full h-[300px] flex justify-center items-center">
+                     <canvas id="chartAgence"></canvas>
+                  </div>
+               </div>
+               
+               <!-- Droit de réponse par Agence -->
+               <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                  <div class="mb-4">
+                      <h4 class="font-semibold text-slate-800">Droit de réponse par Agence</h4>
+                      <p class="text-xs text-slate-500">Volume de fiches réparties par réponse</p>
+                  </div>
+                  <div class="relative w-full h-[300px] flex justify-center items-center">
+                     <canvas id="chartAgenceReponse"></canvas>
+                  </div>
+               </div>
+            </div>
+
+            <!-- Focus Statut Section -->
+            <div class="mt-4 mb-2">
+               <h3 class="font-bold text-lg text-slate-800 border-b border-slate-200 pb-2">Focus : Distribution des Statuts</h3>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+               <!-- Statut par Agence -->
+               <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                  <div class="mb-4">
+                      <h4 class="font-semibold text-slate-800">Statut (BI) par Agence</h4>
+                      <p class="text-xs text-slate-500">Volume de fiches réparties par statut</p>
+                  </div>
+                  <div class="relative w-full h-[300px] flex justify-center items-center">
+                     <canvas id="chartAgenceStatut"></canvas>
+                  </div>
+               </div>
+               
+               <!-- Statut par Type de tableau -->
+               <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                  <div class="mb-4">
+                      <h4 class="font-semibold text-slate-800">Statut (BI) par Type de Tableau</h4>
+                      <p class="text-xs text-slate-500">Répartition dans chaque contexte (Nouvelles fiches, MAJ Drive...)</p>
+                  </div>
+                  <div class="relative w-full h-[300px] flex justify-center items-center">
+                     <canvas id="chartTableauStatut"></canvas>
+                  </div>
+               </div>
+            </div>
+          </div>
+
+          <!-- Section 3: Data Result Table -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col flex-grow overflow-hidden">
+            <div class="px-6 pt-4 border-b border-slate-100 flex flex-col bg-slate-50/50 rounded-t-xl shrink-0">
+              <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+                <div class="flex items-center gap-4">
+                  <h3 class="font-semibold text-slate-700">Exploitation des données</h3>
+                  <span id="viewCountInfo" class="px-3 py-1 text-xs font-medium border border-slate-200 text-slate-500 rounded-full bg-white shadow-sm">0 ligne(s)</span>
+                </div>
+                <div class="flex gap-2">
+                  <input type="text" id="searchTable" placeholder="Rechercher (ID, Agence...)" class="px-3 py-1.5 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 w-56" />
+                  <select id="filterStatus" class="px-2 py-1.5 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                    <option value="All">Tous les statuts</option>
+                    <option value="Correspondant">Correspondant</option>
+                    <option value="Désynchronisé">Désynchronisé</option>
+                  </select>
+                  <select id="filterDriveStatus" class="drive-col hidden px-2 py-1.5 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" title="Filtre sur Statut Drive/BI">
+                    <option value="All">Filtre Statut</option>
+                    <option value="Identiques">Identiques</option>
+                    <option value="Différence">Différents</option>
+                  </select>
+                  <select id="filterDriveReponse" class="drive-col hidden px-2 py-1.5 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" title="Filtre sur Droit de Rép. Drive/Contraste">
+                    <option value="All">Filtre Réponse</option>
+                    <option value="Identiques">Identiques</option>
+                    <option value="Différence">Différents</option>
+                  </select>
+                  <button id="btnExportView" class="px-3 py-1.5 bg-blue-600 text-white text-sm font-semibold rounded-md shadow flex items-center gap-2 hover:bg-blue-700 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Télecharger Vue
+                  </button>
+                </div>
+              </div>
+              <!-- Tableau Tabs -->
+              <nav id="tableTabs" class="flex space-x-6 hidden pt-2 overflow-x-auto">
+                 <button class="tab-btn whitespace-nowrap pb-3 border-b-2 border-orange-600 text-orange-600 font-semibold text-sm transition-colors" data-view="all">Tableau Global</button>
+                 <button class="tab-btn whitespace-nowrap pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-semibold text-sm transition-colors" data-view="maj">Tableau : MAJ Drive</button>
+                 <button class="tab-btn whitespace-nowrap pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-semibold text-sm transition-colors" data-view="new">Tableau : Nouvelles fiches</button>
+                 <button class="tab-btn whitespace-nowrap pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-semibold text-sm transition-colors" data-view="client">Tableau : Client</button>
+              </nav>
+            </div>
+            
+            <div class="overflow-x-auto flex-grow h-[500px]">
+              <table class="w-full text-left text-sm relative">
+                <thead class="bg-slate-50 border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+                  <tr>
+                    <th data-sort="Identifiant dérniere fiche" class="px-4 py-3 font-semibold text-slate-600 cursor-pointer hover:bg-slate-100 select-none">ID dernière fiche <span class="sort-icon text-slate-400"></span></th>
+                    <th data-sort="Type de malfaçons (BI)" class="px-4 py-3 font-semibold text-slate-600 cursor-pointer hover:bg-slate-100 select-none">Type de malfaçons <span class="sort-icon text-slate-400"></span></th>
+                    <th data-sort="CAF" class="px-4 py-3 font-semibold text-slate-600 cursor-pointer hover:bg-slate-100 select-none">CAF <span class="sort-icon text-slate-400"></span></th>
+                    <th data-sort="Agence" class="px-4 py-3 font-semibold text-slate-600 cursor-pointer hover:bg-slate-100 select-none">Agence <span class="sort-icon text-slate-400"></span></th>
+                    <th data-sort="Code Département" class="px-4 py-3 font-semibold text-slate-600 cursor-pointer hover:bg-slate-100 select-none">Code Dép. <span class="sort-icon text-slate-400"></span></th>
+                    <th data-sort="Pénalité calculée (€)" class="px-4 py-3 font-semibold text-slate-600 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap">Pénalité <span class="sort-icon text-slate-400"></span></th>
+                    <th data-sort="Correspondance Contraste/BI" class="px-4 py-3 font-semibold text-slate-600 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap border-r border-slate-200">Correspondance <span class="sort-icon text-slate-400"></span></th>
+                    
+                    <th data-sort="Statut (Drive)" class="drive-col hidden px-4 py-3 font-semibold text-slate-600 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap bg-blue-50/50">Statut Drive <span class="sort-icon text-slate-400"></span></th>
+                    <th data-sort="Statut (BI)" class="drive-col hidden px-4 py-3 font-semibold text-slate-600 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap bg-blue-50/50">Statut BI <span class="sort-icon text-slate-400"></span></th>
+                    <th data-sort="Différence Statut (Drive/BI)" class="drive-col hidden px-4 py-3 font-semibold text-slate-600 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap border-r border-slate-200 bg-blue-50/50">Diff. Statut <span class="sort-icon text-slate-400"></span></th>
+                    
+                    <th data-sort="Droit de réponse (Drive)" class="drive-col hidden px-4 py-3 font-semibold text-slate-600 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap bg-emerald-50/50">Droit Rép. Drive <span class="sort-icon text-slate-400"></span></th>
+                    <th data-sort="Droit de réponse (Contraste)" class="drive-col hidden px-4 py-3 font-semibold text-slate-600 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap bg-emerald-50/50">Droit Rép. Contraste <span class="sort-icon text-slate-400"></span></th>
+                    <th data-sort="Différence Droit de réponse (Drive/Contraste)" class="drive-col hidden px-4 py-3 font-semibold text-slate-600 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap bg-emerald-50/50">Diff. Droit Rép. <span class="sort-icon text-slate-400"></span></th>
+                  </tr>
+                </thead>
+                <tbody id="tableBody" class="divide-y divide-slate-100">
+                  <!-- JS Injected rows -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Footer Action -->
+            <div class="p-4 border-t border-slate-100 bg-slate-50/80 flex justify-between items-center rounded-b-xl shrink-0">
+              <p class="text-xs text-slate-500">Note: Les fichiers sont traités localement. Aucune donnée ne quitte votre navigateur.</p>
+              <div class="flex gap-3">
+                <button id="btnExportDrive" class="hidden px-4 py-2 bg-slate-200 text-slate-700 text-sm font-semibold rounded-md shadow-sm hover:bg-slate-300 transition-colors">
+                  Export Brut + Drive
+                </button>
+                <button id="btnExport" class="px-4 py-2 bg-slate-200 text-slate-700 text-sm font-semibold rounded-md shadow-sm hover:bg-slate-300 transition-colors">
+                  Export Brut Global
+                </button>
+              </div>
+            </div>
+          </div>
+          
+        </div>
+
+      </main>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="fixed inset-0 z-50 hidden flex flex-col items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+       <div class="bg-white w-full max-w-4xl max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+           <!-- Header -->
+           <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
+               <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                 Documentation & Fonctionnement
+               </h2>
+               <button id="btnCloseHelp" class="p-2 text-slate-400 hover:text-slate-600 focus:outline-none rounded-lg hover:bg-slate-100 transition-colors">
+                   <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+               </button>
+           </div>
+           <!-- Body -->
+           <div class="p-6 overflow-y-auto flex-1 text-slate-700 text-sm space-y-6 leading-relaxed">
+               
+               <section>
+                 <h3 class="font-bold text-lg text-slate-900 mb-2 border-b border-slate-200 pb-1">1. L'objectif de l'application</h3>
+                 <p>Cette application permet de croiser, consolider et identifier les différences entre trois sources de données relatives aux audits terrain :</p>
+                 <ul class="list-disc ml-5 mt-2 space-y-1 text-slate-600">
+                   <li><strong>Fichier 01 (Contraste)</strong> : La base principale des malfaçons (Obligatoire).</li>
+                   <li><strong>Fichier 02 (BI)</strong> : Fichier récapitulatif avec les pénalités consolidées (Obligatoire).</li>
+                   <li><strong>Fichier 03 (Drive VQSE)</strong> : Fichier optionnel contenant le suivi de traitement par équipe.</li>
+                 </ul>
+               </section>
+
+               <section>
+                 <h3 class="font-bold text-lg text-slate-900 mb-2 border-b border-slate-200 pb-1">2. La clé de réconciliation (Jointure)</h3>
+                 <p>La fusion s'effectue en utilisant la colonne <strong><code class="bg-slate-100 px-1 rounded text-pink-600">Identifiant dérniere fiche</code></strong> présente dans le tableau BI comme référence, et la colonne <strong>ID</strong> du Drive VQSE.</p>
+               </section>
+
+               <section>
+                 <h3 class="font-bold text-lg text-slate-900 mb-2 border-b border-slate-200 pb-1">3. Données Ignorées (Filtres appliqués)</h3>
+                 <p>Lors de l'analyse initiale du fichier Contraste, l'application écarte automatiquement certaines fiches selon la colonne <strong>Sous domaine</strong>. Les sous-domaines suivants sont ignorés :</p>
+                 <div class="flex flex-wrap gap-2 mt-2">
+                   <span class="px-2 py-1 bg-slate-100 border border-slate-200 rounded text-xs">POTEAUX</span>
+                   <span class="px-2 py-1 bg-slate-100 border border-slate-200 rounded text-xs">CAFF PVDR ETUDES ET TRAVAUX</span>
+                   <span class="px-2 py-1 bg-slate-100 border border-slate-200 rounded text-xs">RÉSEAU FTTO</span>
+                   <span class="px-2 py-1 bg-slate-100 border border-slate-200 rounded text-xs">CLIENT FTTO</span>
+                 </div>
+                 <p class="mt-2 text-xs italic text-slate-500">Le nombre de fiches ignorées est affiché dans l'en-tête du tableau de bord.</p>
+               </section>
+               
+               <section>
+                 <h3 class="font-bold text-lg text-slate-900 mb-2 border-b border-slate-200 pb-1">4. Onglets & Vues</h3>
+                 <ul class="list-none space-y-3">
+                   <li>
+                     <strong class="text-blue-600 text-base">Tableau Global</strong><br/>
+                     <span class="text-slate-600">Affiche l'intégralité des fiches après croisement.</span>
+                   </li>
+                   <li>
+                     <strong class="text-blue-600 text-base">Tableau : MAJ Drive</strong><br/>
+                     <span class="text-slate-600">Contient les enregistrements où une "Différence" a été détectée soit au niveau du <span class="bg-blue-50 text-blue-700 px-1 rounded">Statut</span>, soit au niveau du <span class="bg-emerald-50 text-emerald-700 px-1 rounded">Droit de réponse</span> entre DataSync (BI/Contraste) et le Drive VQSE. Utile pour mettre à jour le Drive opérationnel.</span>
+                   </li>
+                   <li>
+                     <strong class="text-blue-600 text-base">Tableau : Nouvelles fiches</strong><br/>
+                     <span class="text-slate-600">N'affiche que les fiches présentes dans la base réconciliée qui n'ont pas encore été enregistrées dans le Drive (Statut : "Introuvable dans Drive" ou "ID Manquant").</span>
+                   </li>
+                   <li>
+                     <strong class="text-blue-600 text-base">Tableau : Client</strong><br/>
+                     <span class="text-slate-600">Sous-ensemble des "Nouvelles fiches" où la colonne <code class="bg-slate-100 px-1 rounded">Type de malfaçons</code> contient les termes 'Client', 'PB' ou 'PTO'.</span>
+                   </li>
+                 </ul>
+               </section>
+           </div>
+       </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
